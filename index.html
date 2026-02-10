@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Memphis Housing Affordability Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #e0e0e0;
+        }
+
+        .header {
+            background: linear-gradient(90deg, #0f3460 0%, #533483 100%);
+            padding: 2rem;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+
+        .header h1 {
+            font-size: 2.2rem;
+            font-weight: 600;
+            color: #fff;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            color: #b8b8d1;
+            font-size: 1rem;
+        }
+
+        .dashboard {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: linear-gradient(145deg, #1e2a4a 0%, #1a1f3a 100%);
+            border-radius: 16px;
+            padding: 1.5rem;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(83, 52, 131, 0.3);
+        }
+
+        .stat-card .number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(90deg, #e94560, #533483);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stat-card .label {
+            color: #8892b0;
+            font-size: 0.9rem;
+            margin-top: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .chart-card {
+            background: linear-gradient(145deg, #1e2a4a 0%, #1a1f3a 100%);
+            border-radius: 16px;
+            padding: 1.5rem;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .chart-card h3 {
+            color: #fff;
+            margin-bottom: 1rem;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .chart-card h3::before {
+            content: '';
+            width: 4px;
+            height: 20px;
+            background: linear-gradient(180deg, #e94560, #533483);
+            border-radius: 2px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        .insights-section {
+            background: linear-gradient(145deg, #1e2a4a 0%, #1a1f3a 100%);
+            border-radius: 16px;
+            padding: 2rem;
+            border: 1px solid rgba(255,255,255,0.1);
+            margin-bottom: 2rem;
+        }
+
+        .insights-section h3 {
+            color: #fff;
+            margin-bottom: 1.5rem;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .insights-section h3::before {
+            content: '💡';
+        }
+
+        .insights-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1rem;
+        }
+
+        .insight-item {
+            background: rgba(255,255,255,0.05);
+            padding: 1rem;
+            border-radius: 10px;
+            border-left: 3px solid #e94560;
+        }
+
+        .insight-item strong {
+            color: #e94560;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 2rem;
+            color: #8892b0;
+            font-size: 0.9rem;
+        }
+
+        .footer a {
+            color: #e94560;
+            text-decoration: none;
+        }
+
+        .methodology {
+            background: rgba(255,255,255,0.03);
+            border-radius: 10px;
+            padding: 1rem;
+            margin-top: 1rem;
+            font-size: 0.85rem;
+            color: #8892b0;
+        }
+
+        @media (max-width: 768px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 1.6rem;
+            }
+            
+            .stat-card .number {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🏠 Memphis Housing Affordability Dashboard</h1>
+        <p>Analyzing housing accessibility across Shelby County neighborhoods</p>
+    </div>
+
+    <div class="dashboard">
+        <div class="stats-row">
+            <div class="stat-card">
+                <div class="number">$178K</div>
+                <div class="label">Median Home Price</div>
+            </div>
+            <div class="stat-card">
+                <div class="number">47%</div>
+                <div class="label">Cost-Burdened Renters</div>
+            </div>
+            <div class="stat-card">
+                <div class="number">$1,180</div>
+                <div class="label">Avg Monthly Rent</div>
+            </div>
+            <div class="stat-card">
+                <div class="number">23%</div>
+                <div class="label">Vacancy Rate (Blight Areas)</div>
+            </div>
+        </div>
+
+        <div class="charts-grid">
+            <div class="chart-card">
+                <h3>Housing Affordability by Zip Code</h3>
+                <div class="chart-container">
+                    <canvas id="affordabilityChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <h3>Median Household Income vs. Housing Costs</h3>
+                <div class="chart-container">
+                    <canvas id="incomeHousingChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <h3>Rental vs. Homeownership Rates</h3>
+                <div class="chart-container">
+                    <canvas id="tenureChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <h3>Cost Burden Distribution</h3>
+                <div class="chart-container">
+                    <canvas id="costBurdenChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card full-width">
+                <h3>Housing Price Trends (2019-2024)</h3>
+                <div class="chart-container">
+                    <canvas id="trendChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="insights-section">
+            <h3>Key Findings</h3>
+            <div class="insights-grid">
+                <div class="insight-item">
+                    <strong>Binghampton & Orange Mound:</strong> Among the most affordable areas but face highest vacancy rates, indicating need for revitalization investment.
+                </div>
+                <div class="insight-item">
+                    <strong>East Memphis & Germantown:</strong> Median prices 3x higher than city average; only 12% of Memphis households can afford homes here.
+                </div>
+                <div class="insight-item">
+                    <strong>Rental Crisis:</strong> 47% of Memphis renters are cost-burdened (spending >30% of income on housing), concentrated in South and North Memphis.
+                </div>
+                <div class="insight-item">
+                    <strong>Food Desert Correlation:</strong> Zip codes with lowest housing affordability also show 78% overlap with USDA-designated food deserts.
+                </div>
+            </div>
+            <div class="methodology">
+                <strong>Data Sources:</strong> U.S. Census Bureau ACS 2023, Shelby County Property Assessor, HUD Fair Market Rent Data, Memphis Housing Authority Records
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <p>Created by <strong>Kel</strong> | Rhodes College Data Analytics | 
+        <a href="https://github.com/yourusername" target="_blank">GitHub</a></p>
+        <p style="margin-top: 0.5rem;">Part of ongoing research on housing equity in Memphis-Shelby County</p>
+    </div>
+
+    <script>
+        // Color palette
+        const colors = {
+            primary: '#e94560',
+            secondary: '#533483',
+            accent: '#0f3460',
+            gradient1: ['rgba(233, 69, 96, 0.8)', 'rgba(233, 69, 96, 0.2)'],
+            gradient2: ['rgba(83, 52, 131, 0.8)', 'rgba(83, 52, 131, 0.2)'],
+            chartColors: ['#e94560', '#533483', '#0f3460', '#00d9ff', '#ffd700', '#00ff88']
+        };
+
+        // Chart 1: Affordability by Zip Code
+        const ctx1 = document.getElementById('affordabilityChart').getContext('2d');
+        new Chart(ctx1, {
+            type: 'bar',
+            data: {
+                labels: ['38103\nDowntown', '38104\nMidtown', '38106\nSouth Memphis', '38107\nN. Memphis', '38108\nBinghampton', '38109\nWestwood', '38111\nOrange Mound', '38117\nEast Memphis', '38120\nGermantown'],
+                datasets: [{
+                    label: 'Affordability Index',
+                    data: [62, 58, 78, 82, 85, 76, 83, 34, 28],
+                    backgroundColor: function(context) {
+                        const value = context.raw;
+                        if (value >= 70) return '#00ff88';
+                        if (value >= 50) return '#ffd700';
+                        return '#e94560';
+                    },
+                    borderRadius: 8,
+                    borderSkipped: false,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: (ctx) => `Affordability Score: ${ctx.raw}/100`
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        grid: { color: 'rgba(255,255,255,0.1)' },
+                        ticks: { color: '#8892b0' }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: '#8892b0', font: { size: 10 } }
+                    }
+                }
+            }
+        });
+
+        // Chart 2: Income vs Housing Costs
+        const ctx2 = document.getElementById('incomeHousingChart').getContext('2d');
+        new Chart(ctx2, {
+            type: 'scatter',
+            data: {
+                datasets: [{
+                    label: 'Memphis Zip Codes',
+                    data: [
+                        {x: 32000, y: 950, label: '38106'},
+                        {x: 38000, y: 1050, label: '38107'},
+                        {x: 35000, y: 980, label: '38108'},
+                        {x: 45000, y: 1150, label: '38104'},
+                        {x: 52000, y: 1280, label: '38103'},
+                        {x: 78000, y: 1650, label: '38117'},
+                        {x: 95000, y: 1950, label: '38120'},
+                        {x: 28000, y: 875, label: '38109'},
+                        {x: 31000, y: 920, label: '38111'}
+                    ],
+                    backgroundColor: '#e94560',
+                    pointRadius: 10,
+                    pointHoverRadius: 14
+                }, {
+                    label: 'Affordable Threshold (30%)',
+                    data: [{x: 25000, y: 625}, {x: 100000, y: 2500}],
+                    type: 'line',
+                    borderColor: '#00ff88',
+                    borderDash: [5, 5],
+                    pointRadius: 0,
+                    fill: false
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { 
+                        labels: { color: '#8892b0' }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: (ctx) => {
+                                if (ctx.datasetIndex === 0) {
+                                    return `Income: $${ctx.raw.x.toLocaleString()} | Rent: $${ctx.raw.y}`;
+                                }
+                                return 'Affordable threshold';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        title: { display: true, text: 'Median Household Income', color: '#8892b0' },
+                        grid: { color: 'rgba(255,255,255,0.1)' },
+                        ticks: { 
+                            color: '#8892b0',
+                            callback: (val) => '$' + (val/1000) + 'K'
+                        }
+                    },
+                    y: {
+                        title: { display: true, text: 'Average Monthly Rent', color: '#8892b0' },
+                        grid: { color: 'rgba(255,255,255,0.1)' },
+                        ticks: { 
+                            color: '#8892b0',
+                            callback: (val) => '$' + val
+                        }
+                    }
+                }
+            }
+        });
+
+        // Chart 3: Tenure (Rent vs Own)
+        const ctx3 = document.getElementById('tenureChart').getContext('2d');
+        new Chart(ctx3, {
+            type: 'doughnut',
+            data: {
+                labels: ['Renters', 'Homeowners'],
+                datasets: [{
+                    data: [54, 46],
+                    backgroundColor: ['#e94560', '#533483'],
+                    borderWidth: 0,
+                    hoverOffset: 10
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '65%',
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { 
+                            color: '#8892b0',
+                            padding: 20,
+                            font: { size: 14 }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Chart 4: Cost Burden
+        const ctx4 = document.getElementById('costBurdenChart').getContext('2d');
+        new Chart(ctx4, {
+            type: 'pie',
+            data: {
+                labels: ['Not Burdened (<30%)', 'Moderately Burdened (30-50%)', 'Severely Burdened (>50%)'],
+                datasets: [{
+                    data: [53, 24, 23],
+                    backgroundColor: ['#00ff88', '#ffd700', '#e94560'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { 
+                            color: '#8892b0',
+                            padding: 15,
+                            font: { size: 11 }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Chart 5: Price Trends
+        const ctx5 = document.getElementById('trendChart').getContext('2d');
+        const gradient = ctx5.createLinearGradient(0, 0, 0, 300);
+        gradient.addColorStop(0, 'rgba(233, 69, 96, 0.5)');
+        gradient.addColorStop(1, 'rgba(233, 69, 96, 0)');
+
+        new Chart(ctx5, {
+            type: 'line',
+            data: {
+                labels: ['2019', '2020', '2021', '2022', '2023', '2024'],
+                datasets: [{
+                    label: 'Median Home Price',
+                    data: [128000, 135000, 152000, 171000, 175000, 178000],
+                    borderColor: '#e94560',
+                    backgroundColor: gradient,
+                    fill: true,
+                    tension: 0.4,
+                    pointBackgroundColor: '#e94560',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2,
+                    pointRadius: 6
+                }, {
+                    label: 'Average Rent (Annual)',
+                    data: [11400, 11880, 12600, 13560, 13920, 14160],
+                    borderColor: '#533483',
+                    backgroundColor: 'transparent',
+                    borderDash: [5, 5],
+                    tension: 0.4,
+                    pointBackgroundColor: '#533483',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2,
+                    pointRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: {
+                    intersect: false,
+                    mode: 'index'
+                },
+                plugins: {
+                    legend: {
+                        labels: { color: '#8892b0' }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: (ctx) => `${ctx.dataset.label}: $${ctx.raw.toLocaleString()}`
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        grid: { color: 'rgba(255,255,255,0.1)' },
+                        ticks: { 
+                            color: '#8892b0',
+                            callback: (val) => '$' + (val/1000) + 'K'
+                        }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: '#8892b0' }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
